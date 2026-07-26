@@ -1,0 +1,11 @@
+# Copy this file and replace paths with locations inside the approved environment.
+datasets:
+  spine1:
+    root: /secure/path/spine_lesion_detection
+    irb: HC23WIDB0074
+  spine2:
+    root: /secure/path/spinal_anatomy_segmentation
+    irb: HC23WIDB0074
+  brain:
+    root: /path/to/public_brain_tumor_dataset
+    source: Kaggle Brain Tumor Object Detection

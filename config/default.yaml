@@ -1,0 +1,126 @@
+project:
+  name: MSI
+  seed: 2025
+  output_dir: outputs
+  repeats: 10
+
+runtime:
+  device: auto
+  num_workers: 0
+  amp: true
+  deterministic: true
+
+data:
+  image_size: 512
+  interpolation_validation_ratio: 0.10
+
+  spine1:
+    root: /path/to/spine1
+    task: detection
+    class_names: [fracture, metastasis]
+    train_dir: Train
+    validation_dir: Valid
+    test_dir: Test
+    sequence_file: null
+    filename_mode: prescription_date_slice
+
+  spine2:
+    root: /path/to/spine2
+    task: segmentation
+    class_names:
+      - background
+      - Disc
+      - Erector Spinae
+      - Multifidus
+      - Lamina
+      - Psoas muscle
+      - Thecal sac
+      - Quadratus lumborum
+    train_dir: Train
+    validation_dir: Valid
+    test_dir: Test
+    sequence_file: sequence.txt
+    filename_mode: integer_stem
+
+  brain:
+    root: /path/to/brain_tumor
+    task: detection
+    class_names: [tumor]
+    train_dir: train
+    validation_dir: val
+    test_dir: test
+    sequence_file: null
+    filename_mode: patient_slice
+
+interpolation:
+  models: [average, ae, vae, unet, resunet, pggan]
+  epochs: 500
+  early_stopping_patience: 70
+  batch_size: 32
+  learning_rate: 0.001
+  vae_learning_rate: 0.0001
+  pggan_generator_learning_rate: 0.0002
+  pggan_discriminator_learning_rate: 0.0002
+  pggan_l1_weight: 10.0
+  residual_scale: 0.5
+  reconstruction_l1_weight: 1.0
+  reconstruction_ssim_weight: 0.0
+  r_max: 3
+  monitor: validation_loss
+
+label_interpolation:
+  box_iou_threshold: 0.05
+  center_distance_threshold: 0.15
+  size_distance_threshold: 0.20
+  keep_unmatched: true
+  write_empty_labels: true
+  detection_class_priority:
+    metastasis: 100
+    fracture: 10
+  segmentation_mode: one_hot_average
+
+downstream:
+  detection:
+    model: yolov8n.pt
+    epochs: 500
+    patience: 70
+    batch_size: 32
+    image_size: 512
+    optimizer: AdamW
+    learning_rate: 0.001
+    weight_decay: 0.0001
+    augmentation:
+      profile: classic
+      degrees: 5.0
+      translate: 0.03
+      scale: 0.05
+      shear: 0.005
+      hsv_v: 0.02
+      fliplr: 0.0
+      flipud: 0.0
+      mosaic: 0.0
+      mixup: 0.0
+
+  segmentation:
+    architecture: unet
+    epochs: 500
+    patience: 70
+    batch_size: 16
+    learning_rate: 0.001
+    weight_decay: 0.0001
+    num_classes: 8
+
+experiments:
+  primary_interpolators:
+    - none
+    - conventional
+    - average
+    - ae
+    - vae
+    - unet
+    - resunet
+    - pggan
+  training_fractions: [0.2, 0.3, 0.5, 0.7, 1.0]
+  r_depths: [1, 2, 3]
+  default_r: 2
+  save_checkpoints: true
